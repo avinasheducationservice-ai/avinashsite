@@ -14,3 +14,11 @@ collections:
         name: "home"
         fields:
           - { label: "Page Code", name: "body", widget: "code" }
+- name: "whats_new"
+    label: "What's New"
+    files:
+      - name: "updates"
+        label: "What's New Update"
+        file: "whats-new.json"
+        fields:
+          - { label: "Latest Update", name: "update", widget: "string" }
