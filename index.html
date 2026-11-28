@@ -577,7 +577,7 @@ footer{background:#061226;color:#cbd5e1;padding:44px 0 22px}
             </div>
             <div class="form-row">
               <div><label for="qualification">Qualification</label><select id="qualification"><option>10th</option><option>Intermediate</option><option>Diploma</option><option>Degree</option><option>Other</option></select></div>
-              <div><label for="interest">Interested Stream</label><select id="interest"><option>Engineering</option><option>Medical &amp; Allied Healthcare</option><option>Pharmacy</option><option>Nursing</option><option>Agriculture</option><option>Polytechnic &amp; Diploma</option><option>Degree &amp; Law</option><option>ITI &amp; Skill Courses</option></select></div>
+              <div><label for="interest">Interested Stream</label><select id="interest"><option>Engineering</option><option>Medical &amp; Allied Healthcare</option><option>Pharmacy</option><option>Nursing</option><option>Agriculture</option><option>Polytechnic &amp; Diploma</option><option>Degree &amp; Law</option><option>ITI &amp; Skill Courses</option><option>Others</option></select></div>
             </div>
             <label for="message">Your Question / Rank / Hall Ticket</label>
             <textarea id="message" placeholder="Enter your rank, category, preferred branch, or question"></textarea>
@@ -1886,6 +1886,299 @@ renderCutoffsExplorer();
 renderCareers();
 renderQA();
 refreshAllDynamic();
+
+// Dynamic JSON Content Suite (What's New, Syllabus, Exams, Study Materials, Scholarships, Courses, Colleges, Predictor, Compare)
+(function() {
+  var baseTickerText = '';
+  var tickerEl = document.getElementById('tickerText');
+  if (tickerEl) baseTickerText = tickerEl.textContent || '';
+  var baseNotices = (typeof state !== 'undefined' && Array.isArray(state.notices)) ? state.notices.slice() : [];
+  var baseExams = (typeof state !== 'undefined' && Array.isArray(state.exams)) ? state.exams.slice() : [];
+  var baseScholarships = (typeof state !== 'undefined' && Array.isArray(state.scholarships)) ? state.scholarships.slice() : [];
+  var baseCourses = (typeof courseData !== 'undefined' && Array.isArray(courseData)) ? courseData.slice() : [];
+  var baseColleges = (typeof collegesData !== 'undefined' && Array.isArray(collegesData)) ? collegesData.slice() : [];
+  var baseMaterials = (typeof materialsList !== 'undefined' && Array.isArray(materialsList)) ? materialsList.slice() : [];
+  var baseCompareIds = (typeof state !== 'undefined' && Array.isArray(state.compareIds)) ? state.compareIds.slice() : [];
+  var predictorConfig = null;
+  var extraSyllabusItems = [];
+  var lastDigest = '';
+
+  function toList(data, keys) {
+    if (!data) return [];
+    if (Array.isArray(data)) return data;
+    if (typeof data === 'object') {
+      for (var i = 0; i < keys.length; i++) {
+        if (Array.isArray(data[keys[i]])) return data[keys[i]];
+      }
+    }
+    return [];
+  }
+
+  function normalizeWhatsNew(data) {
+    if (!data) return [];
+    if (Array.isArray(data)) {
+      return data.map(function(item) {
+        if (typeof item === 'string') return { title: item, desc: item, meta: "WHAT'S NEW" };
+        if (item && typeof item === 'object') {
+          var t = item.title || item.update || item.body || item.text || '';
+          var d = item.desc || item.description || item.body || item.text || t;
+          var m = item.meta || item.tag || item.date || "WHAT'S NEW";
+          return t ? { title: String(t), desc: String(d), meta: String(m) } : null;
+        }
+        return null;
+      }).filter(Boolean);
+    }
+    if (typeof data === 'object') {
+      if (Array.isArray(data.updates)) return normalizeWhatsNew(data.updates);
+      if (Array.isArray(data.items)) return normalizeWhatsNew(data.items);
+      var single = data.update || data.body || data.text || data.title || '';
+      if (single) {
+        var parts = String(single).split(/\r?\n|\s+\|\s+/).map(function(s){ return s.trim(); }).filter(Boolean);
+        if (parts.length > 1) {
+          return parts.map(function(p){ return { title: p, desc: p, meta: "WHAT'S NEW" }; });
+        }
+        return [{ title: String(single), desc: String(data.desc || single), meta: String(data.meta || "WHAT'S NEW") }];
+      }
+    }
+    return [];
+  }
+
+  function mergeByKey(baseArr, extraArr, keyFn) {
+    var out = baseArr.slice();
+    var seen = {};
+    out.forEach(function(it) {
+      var k = keyFn(it);
+      if (k) seen[k] = true;
+    });
+    extraArr.forEach(function(it) {
+      var k = keyFn(it);
+      if (!k || !seen[k]) {
+        out.push(it);
+        if (k) seen[k] = true;
+      } else {
+        for (var i = 0; i < out.length; i++) {
+          if (keyFn(out[i]) === k) {
+            out[i] = Object.assign({}, out[i], it);
+            break;
+          }
+        }
+      }
+    });
+    return out;
+  }
+
+  function applyAllDynamic(payload) {
+    var digest = JSON.stringify(payload);
+    if (digest === lastDigest) return;
+    lastDigest = digest;
+
+    var wnList = payload.whatsNew || [];
+    if (tickerEl) {
+      var titles = wnList.map(function(x) { return x.title; });
+      tickerEl.textContent = (titles.length ? titles.join('  •  ') + '  •  ' : '') + baseTickerText;
+    }
+    if (typeof state !== 'undefined' && Array.isArray(state.notices)) {
+      var mergedNotices = [];
+      wnList.forEach(function(item) {
+        mergedNotices.push({ title: item.title, meta: item.meta || "WHAT'S NEW", desc: item.desc || item.title });
+      });
+      baseNotices.forEach(function(orig) { mergedNotices.push(orig); });
+      state.notices = mergedNotices;
+    }
+
+    var rawExams = toList(payload.exams, ['exams', 'items', 'data']).map(function(ex) {
+      if (typeof ex === 'string') return { title: ex, meta: '2026–27 Update', desc: ex };
+      return {
+        title: ex.title || ex.name || 'Exam Update',
+        meta: ex.meta || ex.schedule || '2026–27 Update',
+        desc: ex.desc || ex.description || ex.details || ''
+      };
+    });
+    if (typeof state !== 'undefined' && Array.isArray(state.exams)) {
+      state.exams = mergeByKey(baseExams, rawExams, function(x){ return (x.title || '').toLowerCase(); });
+    }
+
+    var rawSch = toList(payload.scholarships, ['scholarships', 'items', 'data']).map(function(sc) {
+      if (typeof sc === 'string') return { title: sc, meta: 'SCHOLARSHIP', desc: sc };
+      return {
+        title: sc.title || sc.name || 'Scholarship Update',
+        meta: sc.meta || sc.amount || sc.eligibility || 'SCHOLARSHIP',
+        desc: sc.desc || sc.description || ''
+      };
+    });
+    if (typeof state !== 'undefined' && Array.isArray(state.scholarships)) {
+      state.scholarships = mergeByKey(baseScholarships, rawSch, function(x){ return (x.title || '').toLowerCase(); });
+    }
+
+    var rawCourses = toList(payload.courses, ['courses', 'streams', 'items', 'data']).map(function(co, idx) {
+      if (typeof co === 'string') {
+        return { name: co, ico: '📘', qual: 'Inter', elig: 'Check Notification', dur: '3–4 Years', careers: 'Multiple Career Paths', intro: co, branches: [co], guidance: [] };
+      }
+      return {
+        name: co.name || co.title || ('Stream ' + (idx + 1)),
+        ico: co.ico || co.icon || '📘',
+        qual: co.qual || co.qualification || 'Inter',
+        elig: co.elig || co.eligibility || 'As per notification',
+        dur: co.dur || co.duration || '3–4 Years',
+        careers: co.careers || co.scope || 'Industry & Govt Roles',
+        intro: co.intro || co.desc || co.description || '',
+        branches: Array.isArray(co.branches) ? co.branches : (Array.isArray(co.syllabus) ? co.syllabus : []),
+        guidance: Array.isArray(co.guidance) ? co.guidance : []
+      };
+    });
+    if (typeof courseData !== 'undefined' && Array.isArray(courseData)) {
+      var mergedC = mergeByKey(baseCourses, rawCourses, function(x){ return (x.name || '').toLowerCase(); });
+      courseData.length = 0;
+      mergedC.forEach(function(item){ courseData.push(item); });
+    }
+
+    var rawColleges = toList(payload.colleges, ['colleges', 'items', 'data']).filter(function(c){ return c && (c.name || c.id); }).map(function(c, i) {
+      var slug = c.id || String(c.name || ('clg-' + i)).toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      return Object.assign({
+        id: slug,
+        name: c.name || slug,
+        city: c.city || 'Andhra Pradesh',
+        cat: c.cat || c.stream || 'Engineering',
+        type: c.type || 'Affiliated College',
+        nirf: c.nirf || 'Recognized',
+        rating: c.rating || '4.0',
+        reviews: c.reviews || 25,
+        exam: c.exam || 'AP EAPCET',
+        code: c.code || slug.toUpperCase().slice(0, 5),
+        fees: c.fees || 'As per Govt / College norms',
+        cutoffOC: Number(c.cutoffOC) || 25000,
+        cutoffBC: Number(c.cutoffBC) || 35000,
+        cutoffEWS: Number(c.cutoffEWS) || 30000,
+        cutoffSC: Number(c.cutoffSC) || 65000,
+        cutoffST: Number(c.cutoffST) || 85000,
+        avgPkg: c.avgPkg || 'As per placement cell',
+        branches: c.branches || 'Core & Allied Branches'
+      }, c, { id: slug });
+    });
+    if (typeof collegesData !== 'undefined' && Array.isArray(collegesData)) {
+      var mergedClg = mergeByKey(baseColleges, rawColleges, function(x){ return String(x.id || '').toLowerCase(); });
+      collegesData.length = 0;
+      mergedClg.forEach(function(item){ collegesData.push(item); });
+    }
+
+    var syllList = toList(payload.syllabus, ['syllabus', 'items', 'data']).map(function(s) {
+      if (typeof s === 'string') return { title: s, stream: 'All Streams', pages: 'Syllabus', topics: s, link: '' };
+      return {
+        title: (s.title || s.subject || s.exam || 'Syllabus Update') + (s.title && /syllabus/i.test(s.title) ? '' : ' Syllabus'),
+        stream: s.stream || s.exam || 'General',
+        pages: s.pages || s.meta || 'Syllabus Guide',
+        topics: Array.isArray(s.topics) ? s.topics.join(', ') : (s.topics || s.desc || s.description || ''),
+        link: s.link || s.url || s.pdf || ''
+      };
+    });
+    extraSyllabusItems = syllList;
+
+    var matList = toList(payload.materials, ['materials', 'studyMaterials', 'items', 'data']).map(function(m) {
+      if (typeof m === 'string') return { title: m, stream: 'Study Material', pages: 'PDF Guide', topics: m, link: '' };
+      return {
+        title: m.title || m.name || 'Study Material',
+        stream: m.stream || m.subject || 'General',
+        pages: m.pages || m.meta || 'Study Guide',
+        topics: Array.isArray(m.topics) ? m.topics.join(', ') : (m.topics || m.desc || m.description || ''),
+        link: m.link || m.url || m.pdf || ''
+      };
+    });
+
+    if (typeof materialsList !== 'undefined' && Array.isArray(materialsList)) {
+      var combinedExtras = matList.concat(syllList);
+      var mergedMat = mergeByKey(baseMaterials, combinedExtras, function(x){ return (x.title || '').toLowerCase(); });
+      materialsList.length = 0;
+      mergedMat.forEach(function(item){ materialsList.push(item); });
+    }
+
+    predictorConfig = (payload.predictor && typeof payload.predictor === 'object') ? payload.predictor : null;
+    if (predictorConfig && typeof collegesData !== 'undefined' && Array.isArray(collegesData) && Array.isArray(predictorConfig.cutoffs)) {
+      predictorConfig.cutoffs.forEach(function(ov) {
+        if (!ov || (!ov.id && !ov.code)) return;
+        for (var i = 0; i < collegesData.length; i++) {
+          var cl = collegesData[i];
+          if ((ov.id && cl.id === ov.id) || (ov.code && cl.code === ov.code)) {
+            ['cutoffOC', 'cutoffBC', 'cutoffEWS', 'cutoffSC', 'cutoffST'].forEach(function(k) {
+              if (typeof ov[k] === 'number') cl[k] = ov[k];
+            });
+          }
+        }
+      });
+    }
+
+    if (typeof state !== 'undefined' && Array.isArray(state.compareIds)) {
+      var cmpCfg = payload.compare;
+      if (cmpCfg && Array.isArray(cmpCfg.compareIds) && cmpCfg.compareIds.length) {
+        var mergedCmp = mergeByKey(baseCompareIds, cmpCfg.compareIds, function(x){ return String(x); });
+        state.compareIds = mergedCmp.slice(0, 4);
+      }
+      if (cmpCfg && Array.isArray(cmpCfg.addIds) && cmpCfg.addIds.length) {
+        cmpCfg.addIds.forEach(function(cid) {
+          if (!state.compareIds.includes(cid) && state.compareIds.length < 4) state.compareIds.push(cid);
+        });
+      }
+    }
+
+    if (typeof populateCompareSelect === 'function') populateCompareSelect();
+    if (typeof renderCourses === 'function') renderCourses();
+    if (typeof renderCollegesDirectory === 'function') renderCollegesDirectory();
+    if (typeof runPredictor === 'function') runPredictor();
+    if (typeof renderCompare === 'function') renderCompare();
+    if (typeof renderMaterials === 'function') renderMaterials();
+    if (typeof renderCutoffsExplorer === 'function') renderCutoffsExplorer();
+    if (typeof refreshAllDynamic === 'function') refreshAllDynamic();
+  }
+
+  var origOpenMockModal = window.openMockModal;
+  if (typeof origOpenMockModal === 'function') {
+    window.openMockModal = function(idx) {
+      origOpenMockModal(idx);
+      var m = (typeof materialsList !== 'undefined' && materialsList[idx]) ? materialsList[idx] : null;
+      if (m && m.link && typeof $ === 'function' && $('modalBody')) {
+        $('modalBody').innerHTML += '<div style="margin-top:14px"><a class="btn orange small" href="' + String(m.link).replace(/"/g, '&quot;') + '" target="_blank" rel="noopener">Open Syllabus / Study Material Link →</a></div>';
+      }
+    };
+  }
+
+  function safeJson(url) {
+    return fetch(url + (url.indexOf('?') === -1 ? '?' : '&') + 't=' + Date.now(), { cache: 'no-store' })
+      .then(function(r) { return r.ok ? r.json() : null; })
+      .catch(function() { return null; });
+  }
+
+  function syncAll() {
+    Promise.all([
+      safeJson('whats-new.json'),
+      safeJson('syllabus.json'),
+      safeJson('exams.json'),
+      safeJson('materials.json'),
+      safeJson('scholarships.json'),
+      safeJson('courses.json'),
+      safeJson('colleges.json'),
+      safeJson('predictor.json'),
+      safeJson('compare.json')
+    ]).then(function(res) {
+      applyAllDynamic({
+        whatsNew: normalizeWhatsNew(res[0]),
+        syllabus: res[1],
+        exams: res[2],
+        materials: res[3],
+        scholarships: res[4],
+        courses: res[5],
+        colleges: res[6],
+        predictor: res[7],
+        compare: res[8]
+      });
+    });
+  }
+
+  syncAll();
+  setInterval(syncAll, 30000);
+  document.addEventListener('visibilitychange', function() {
+    if (!document.hidden) syncAll();
+  });
+  window.addEventListener('focus', syncAll);
+})();
 </script>
 </body>
 </html>
