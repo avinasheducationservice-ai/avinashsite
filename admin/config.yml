@@ -6,19 +6,93 @@ media_folder: "images/uploads"
 public_folder: "/images/uploads"
 
 collections:
-  - name: "site_content"
-    label: "Site Content"
+  - name: "site_data"
+    label: "Website Data"
     files:
-      - file: "index.html"
-        label: "Home Page"
-        name: "home"
+      - name: "whats_new"
+        label: "What's New"
+        file: "data/whats-new.json"
         fields:
-          - { label: "Page Code", name: "body", widget: "code" }
-- name: "whats_new"
-    label: "What's New"
-    files:
-      - name: "updates"
-        label: "What's New Update"
-        file: "whats-new.json"
+          - label: "Updates"
+            name: "items"
+            widget: "list"
+            fields:
+              - { label: "Title", name: "title", widget: "string" }
+      - name: "courses"
+        label: "Courses"
+        file: "data/courses.json"
         fields:
-          - { label: "Latest Update", name: "update", widget: "string" }
+          - label: "Courses List"
+            name: "items"
+            widget: "list"
+            fields:
+              - { label: "Course Name", name: "name", widget: "string" }
+              - { label: "Details", name: "details", widget: "text", required: false }
+      - name: "colleges"
+        label: "Colleges"
+        file: "data/colleges.json"
+        fields:
+          - label: "Colleges List"
+            name: "items"
+            widget: "list"
+            fields:
+              - { label: "College Name", name: "name", widget: "string" }
+              - { label: "Location / Course", name: "info", widget: "string", required: false }
+      - name: "exams"
+        label: "Exams"
+        file: "data/exams.json"
+        fields:
+          - label: "Exams List"
+            name: "items"
+            widget: "list"
+            fields:
+              - { label: "Exam Name", name: "name", widget: "string" }
+              - { label: "Dates / Info", name: "info", widget: "text", required: false }
+      - name: "cutoffs"
+        label: "Cutoffs"
+        file: "data/cutoffs.json"
+        fields:
+          - label: "Cutoffs List"
+            name: "items"
+            widget: "list"
+            fields:
+              - { label: "Title", name: "title", widget: "string" }
+              - { label: "Cutoff Info", name: "info", widget: "text", required: false }
+      - name: "predictor"
+        label: "College Predictor"
+        file: "data/predictor.json"
+        fields:
+          - label: "Predictor Rules / Notes"
+            name: "items"
+            widget: "list"
+            fields:
+              - { label: "Note", name: "note", widget: "text" }
+      - name: "compare"
+        label: "Compare"
+        file: "data/compare.json"
+        fields:
+          - label: "Comparison Notes"
+            name: "items"
+            widget: "list"
+            fields:
+              - { label: "Item", name: "item", widget: "text" }
+      - name: "study_materials"
+        label: "Study Materials"
+        file: "data/study-materials.json"
+        fields:
+          - label: "Materials"
+            name: "items"
+            widget: "list"
+            fields:
+              - { label: "Title", name: "title", widget: "string" }
+              - { label: "Link / Notes", name: "info", widget: "text", required: false }
+      - name: "scholarships"
+        label: "Scholarships"
+        file: "data/scholarships.json"
+        fields:
+          - label: "Scholarships List"
+            name: "items"
+            widget: "list"
+            fields:
+              - { label: "Title", name: "title", widget: "string" }
+              - { label: "Details", name: "info", widget: "text", required: false }
