@@ -1,8 +1,10 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://avinash-future-care-education-service.netlify.app/</loc>
-    <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
-  </url>
-</urlset>
+{
+  "update": "2027-28 Admissions, EAPCET/NEET/POLYCET Schedules, Category Cutoffs & Scholarship Eligibility Tools are live now.",
+  "items": [
+    {
+      "date": "2027-28",
+      "title": "Admissions & Counselling Open",
+      "summary": "2027-28 Admissions, EAPCET/NEET/POLYCET Schedules, Category Cutoffs & Scholarship Eligibility Tools are live now."
+    }
+  ]
+}
